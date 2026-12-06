@@ -20,3 +20,9 @@
   .sticky-nav_list { display: none; }
   .sticky-nav_dropdown { display: block; }
 }
+@media screen and (max-width: 767px) {
+  .sticky-btn_wrap .footer_button-wrapper { flex-flow: row; }
+}
+@media screen and (max-width: 479px) {
+  .sticky-btn_wrap .navbar_text { display: none; }
+}
