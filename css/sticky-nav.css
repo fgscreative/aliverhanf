@@ -51,7 +51,8 @@
 /* Sprachschalter DE | EN. EN bleibt grau (span), bis die englische Seite live ist; dann wird der span zum Link. */
 .sb_lang { display: flex; flex: none; align-items: center; column-gap: .125rem; }
 .sb_lang-link { padding: .5rem .5625rem; border-radius: 100px; font-size: .875rem; font-weight: 600; line-height: 1.2; letter-spacing: .02em; color: #374b3c; text-decoration: none; transition: background-color .2s ease; }
-a.sb_lang-link:hover { background-color: #edf3e6; }
+.sb_lang-link:hover { background-color: #edf3e6; }
+.sb_lang-link.is-soon:hover { background-color: transparent; }
 .sb_lang-link.is-active { background-color: #edf3e6; color: #20221f; }
 .sb_lang-link.is-soon { color: #a3aaa4; cursor: default; }
 @media screen and (max-width: 479px) {
@@ -61,7 +62,5 @@ a.sb_lang-link:hover { background-color: #edf3e6; }
   .sb_toggle { padding: .75rem .875rem; }
   .sb_inner { column-gap: .375rem; }
   .sb_buy { padding: .75rem .875rem; }
-}
-@media screen and (max-width: 379px) {
   .sb_buy-icon { display: none; }
 }
