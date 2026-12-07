@@ -367,5 +367,112 @@
   document.querySelectorAll('.toc-mobile .toc_link').forEach(function(a){ a.addEventListener('click',function(){ a.closest('details').removeAttribute('open'); }); });
 })();
 </script>
+<!-- ALIVER · Kartenzahlung: Lieferland wählen (DE-Link / EU-Link) -->
+<style>
+.alv-cc{--cc-accent:var(--_colors---semantics--accent,#a5c686);--cc-accent-dark:var(--_colors---primitive--olivine-dark,#849e6b);--cc-green:var(--_colors---primitive--lunar-green,#374b3c);--cc-light:var(--_colors---semantics--light,#f6f9f2);--cc-olive:#e4ecd9;--cc-muted:#5d6b61;--cc-line:#d6dfcc;position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem;visibility:hidden;opacity:0;transition:opacity .25s ease,visibility 0s .25s;font-family:Outfit,Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+.alv-cc *,.alv-cc *::before,.alv-cc *::after{box-sizing:border-box}
+.alv-cc.is-open{visibility:visible;opacity:1;transition:opacity .25s ease}
+.alv-cc-backdrop{position:fixed;inset:0;background:rgba(16,22,18,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.alv-cc-panel{position:relative;width:100%;max-width:28rem;background:var(--cc-light);border-radius:1.5rem;padding:2.25rem 2rem 2rem;box-shadow:0 30px 80px rgba(0,0,0,.35);transform:translateY(12px) scale(.98);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.alv-cc.is-open .alv-cc-panel{transform:none}
+.alv-cc-x{position:absolute;top:1rem;right:1rem;width:2.5rem;height:2.5rem;border-radius:50%;border:0;background:var(--cc-olive);color:var(--cc-green);cursor:pointer;display:grid;place-items:center;transition:background-color .2s}
+.alv-cc-x:hover{background:var(--cc-accent)}
+.alv-cc-eyebrow{margin:0 0 .5rem;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--cc-accent-dark)}
+.alv-cc-title{margin:0 2.5rem .5rem 0;font-size:1.625rem;line-height:1.2;font-weight:700;color:var(--cc-green)}
+.alv-cc-lead{margin:0 0 1.25rem;font-size:.9375rem;line-height:1.55;color:var(--cc-muted)}
+.alv-cc-opts{display:grid;gap:.75rem}
+.alv-cc-opt{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.125rem;border:1px solid var(--cc-line);border-radius:1rem;background:#fff;color:var(--cc-green);text-decoration:none;transition:border-color .2s,background-color .2s,transform .2s}
+.alv-cc-opt:hover,.alv-cc-opt:focus-visible{border-color:var(--cc-accent-dark);background:#fbfdf8;outline:none}
+.alv-cc-opt:focus-visible{box-shadow:0 0 0 3px rgba(165,198,134,.45)}
+.alv-cc-name{display:block;font-weight:600;font-size:1.0625rem;line-height:1.3}
+.alv-cc-ship{display:block;margin-top:.125rem;font-size:.875rem;color:var(--cc-muted)}
+.alv-cc-arrow{flex:none;width:2.25rem;height:2.25rem;border-radius:50%;background:var(--cc-green);color:#fff;display:grid;place-items:center;transition:background-color .2s}
+.alv-cc-opt:hover .alv-cc-arrow{background:var(--cc-accent-dark)}
+.alv-cc-note{margin:1.125rem 0 0;font-size:.8125rem;line-height:1.55;color:var(--cc-muted)}
+.alv-cc-note a{color:var(--cc-green);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+html.alv-cc-lock{overflow:hidden}
+@media (max-width:479px){.alv-cc{align-items:flex-end;padding:0}.alv-cc-panel{border-radius:1.5rem 1.5rem 0 0;padding:2rem 1.25rem 1.5rem}}
+@media (prefers-reduced-motion:reduce){.alv-cc,.alv-cc-panel{transition:none}}
+</style>
+<script>
+(function () {
+  if (window.__alvCC) return; window.__alvCC = 1;
+  /* ===== Stripe Payment Links ===== */
+  var LINK = {
+    de: "https://buy.stripe.com/28E6oHbPk4s3dIweoI6Zy0c", // Lieferung nach Deutschland, Versand kostenlos
+    eu: "https://buy.stripe.com/bJe00jg5Ae2DdIwbcw6Zy0a"  // Lieferung in andere EU-Länder, Versand 7,95 €
+  };
+  /* ================================= */
+  var en = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0 || location.pathname.indexOf("/en/") === 0;
+  var T = en ? {
+    eyebrow: "Card payment", title: "Where should we deliver?",
+    lead: "Shipping depends on the delivery country. Next you'll pay securely with Stripe.",
+    de: "Germany", deShip: "Free shipping", eu: "Other EU country", euShip: "Shipping €7.95",
+    note1: "Switzerland or outside the EU? ", noteLink: "Order by bank transfer", note2: " and we'll email you the shipping cost.",
+    close: "Close", transfer: "/en/#ueberweisung", locale: "en"
+  } : {
+    eyebrow: "Kartenzahlung", title: "Wohin liefern wir?",
+    lead: "Die Versandkosten hängen vom Lieferland ab. Danach geht es weiter zur sicheren Zahlung bei Stripe.",
+    de: "Deutschland", deShip: "Versand kostenlos", eu: "Anderes EU-Land", euShip: "Versand 7,95 €",
+    note1: "Schweiz oder außerhalb der EU? ", noteLink: "Per Überweisung bestellen", note2: " – die Versandkosten nennen wir dir per E-Mail.",
+    close: "Schließen", transfer: "/#ueberweisung", locale: "de"
+  };
+  function url(z) { return LINK[z] + "?locale=" + T.locale; }
+  var arrow = '<span class="alv-cc-arrow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M16.01 11H5c-.55 0-1 .45-1 1s.45 1 1 1h11.01v1.79c0 .45.54.67.85.35l2.78-2.79c.19-.2.19-.51 0-.71l-2.78-2.79c-.31-.32-.85-.09-.85.35z"/></svg></span>';
+  var m, lastFocus;
+  function build() {
+    m = document.createElement("div");
+    m.className = "alv-cc"; m.id = "alv-card";
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "alv-cc-title"); m.setAttribute("aria-hidden", "true");
+    m.innerHTML =
+      '<div class="alv-cc-backdrop" data-cc-close></div>' +
+      '<div class="alv-cc-panel">' +
+        '<button type="button" class="alv-cc-x" data-cc-close aria-label="' + T.close + '"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
+        '<p class="alv-cc-eyebrow">' + T.eyebrow + '</p>' +
+        '<h3 class="alv-cc-title" id="alv-cc-title">' + T.title + '</h3>' +
+        '<p class="alv-cc-lead">' + T.lead + '</p>' +
+        '<div class="alv-cc-opts">' +
+          '<a class="alv-cc-opt" data-cc-zone="de" href="' + url("de") + '"><span><span class="alv-cc-name">' + T.de + '</span><span class="alv-cc-ship">' + T.deShip + '</span></span>' + arrow + '</a>' +
+          '<a class="alv-cc-opt" data-cc-zone="eu" href="' + url("eu") + '"><span><span class="alv-cc-name">' + T.eu + '</span><span class="alv-cc-ship">' + T.euShip + '</span></span>' + arrow + '</a>' +
+        '</div>' +
+        '<p class="alv-cc-note">' + T.note1 + '<a href="' + (document.getElementById("alv-order") ? "#ueberweisung" : T.transfer) + '" data-cc-transfer>' + T.noteLink + '</a>' + T.note2 + '</p>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.addEventListener("click", function (e) {
+      if (e.target.closest("[data-cc-close]")) { e.preventDefault(); close(); return; }
+      // Überweisungs-Link: auf Seiten mit Bestell-Modal öffnet dessen eigener Klick-Handler das Modal
+      if (e.target.closest("[data-cc-transfer]")) close();
+    });
+    m.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { close(); return; }
+      if (e.key !== "Tab") return;
+      var f = m.querySelectorAll("button, a[href]"), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+  function open() {
+    if (!m) build();
+    lastFocus = document.activeElement;
+    m.classList.add("is-open"); m.setAttribute("aria-hidden", "false");
+    document.documentElement.classList.add("alv-cc-lock");
+    setTimeout(function () { var o = m.querySelector(".alv-cc-opt"); if (o) o.focus(); }, 50);
+  }
+  function close() {
+    if (!m) return;
+    m.classList.remove("is-open"); m.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("alv-cc-lock");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest('a[href*="buy.stripe.com"]') : null;
+    if (!a || (m && m.contains(a))) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
+    e.preventDefault(); e.stopPropagation(); open();
+  }, true);
+  window.alvCardChooser = { open: open, close: close };
+})();
+</script>
+<!-- /ALIVER Kartenzahlung -->
 </body>
 </html>
