@@ -35,7 +35,7 @@
       "name": "Sind internationale Lieferungen möglich?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Wir liefern nach Österreich, in die Schweiz und in die meisten anderen Länder. Innerhalb Deutschlands ist der Versand kostenlos, für Lieferungen ins Ausland fallen Versandkosten je nach Land an. Außerhalb der EU, etwa in der Schweiz, können zusätzlich Zoll und Einfuhrabgaben anfallen. In einige Länder dürfen wir Hanfprodukte wegen der dortigen Gesetze nicht liefern."
+        "text": "Ja. Wir liefern nach Österreich, in die Schweiz und in die meisten anderen Länder. Innerhalb Deutschlands ist der Versand kostenlos, in alle anderen EU-Länder kostet er pauschal 7,95 €. Für Lieferungen außerhalb der EU fallen Versandkosten je nach Land an. Außerhalb der EU, etwa in der Schweiz, können zusätzlich Zoll und Einfuhrabgaben anfallen. In einige Länder dürfen wir Hanfprodukte wegen der dortigen Gesetze nicht liefern."
       }
     },
     {
@@ -355,10 +355,11 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
                     <label class="alv-field alv-city"><span class="alv-label">Ort</span><input class="alv-input" type="text" name="ort" autocomplete="address-level2" placeholder="Kleve" required=""></label>
                     <label class="alv-field alv-half"><span class="alv-label">Land</span>
                       <select class="alv-input" name="land" autocomplete="country-name">
-                        <option>Deutschland</option>
-                        <option>Österreich</option>
-                        <option>Schweiz</option>
-                        <option>Anderes Land</option>
+                        <option data-zone="de">Deutschland</option>
+                        <option data-zone="eu">Österreich</option>
+                        <option data-zone="eu">Anderes EU-Land</option>
+                        <option data-zone="other">Schweiz</option>
+                        <option data-zone="other">Land außerhalb der EU</option>
                       </select></label>
                     <label class="alv-field alv-half"><span class="alv-label">Telefon <span class="alv-opt">(optional)</span></span><input class="alv-input" type="tel" name="telefon" autocomplete="tel" placeholder="für Rückfragen"></label>
                     <label class="alv-field"><span class="alv-label">Anmerkung <span class="alv-opt">(optional)</span></span><textarea class="alv-input" name="anmerkung" rows="2" placeholder="z. B. Adresszusatz, Lieferhinweis"></textarea></label>
@@ -410,7 +411,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
                   <div class="alv-row"><span>Aliver Hanföl 3000mg · 2er Pack</span><span class="alv-nowrap"><span data-alv="r-qty"></span> × <span data-alv="r-unit"></span></span></div>
                   <div class="alv-row is-total"><span>Gesamt</span><span data-alv="r-total"></span></div>
                   <p class="alv-addr"><strong>Lieferadresse</strong><br><span data-alv="r-name"></span><br><span data-alv="r-street"></span><br><span data-alv="r-city"></span><br><span data-alv="r-land"></span></p>
-                  <p class="alv-fine" data-alv="r-foreign" hidden="">Bei Lieferungen ins Ausland schicken wir dir den Endbetrag inkl. Versand separat per E-Mail – bitte überweise erst danach.</p>
+                  <p class="alv-fine" data-alv="r-foreign" hidden="">Bei Lieferungen außerhalb der EU schicken wir dir den Endbetrag inkl. Versand separat per E-Mail – bitte überweise erst danach.</p>
                 </div>
                 <p class="alv-tip">Tipp: Mach dir einen Screenshot oder kopiere die Bankdaten – diese Übersicht wird nur hier angezeigt.</p>
                 <button type="button" class="alv-btn" data-alv-close="">Fertig</button>
@@ -424,6 +425,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
   /* ====== EINSTELLUNGEN — hier anpassen ====== */
   var CFG = {
     price: 52.95,                 // Preis pro 2er Pack
+    shipEU: 7.95,                 // Versand in andere EU-Länder, pauschal je Bestellung
     oldPrice: 65.95,              // Streichpreis
     maxQty: 20,
     payDays: 7,                   // Zahlungsziel in Tagen
@@ -446,17 +448,20 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
   function els(k) { return m.querySelectorAll('[data-alv="' + k + '"]'); }
   function set(k, v) { els(k).forEach(function (e) { e.textContent = v; }); }
   function getQty() { var n = parseInt(q.value, 10); if (isNaN(n) || n < 1) n = 1; return Math.min(n, CFG.maxQty); }
-  function isDE() { return land.value === "Deutschland"; }
+  function zone() { var o = land.options[land.selectedIndex]; return (o && o.getAttribute("data-zone")) || "de"; }
+  function isDE() { return zone() === "de"; }
+  function shipCost() { var z = zone(); return z === "de" ? 0 : z === "eu" ? CFG.shipEU : null; }
   function update(bump) {
-    var n = getQty(), total = Math.round(n * CFG.price * 100) / 100, de = isDE();
+    var n = getQty(), ship = shipCost(), known = ship !== null, de = isDE();
+    var total = Math.round((n * CFG.price + (ship || 0)) * 100) / 100;
     set("qty", n);
-    set("subtotal", fmt.format(total));
+    set("subtotal", fmt.format(Math.round(n * CFG.price * 100) / 100));
     set("total", fmt.format(total));
-    set("shipping", de ? "Kostenlos" : "folgt per E-Mail");
-    set("totallabel", de ? "Gesamt" : "Gesamt zzgl. Versand");
-    set("shipnote", de ? "inkl. MwSt. · Versand innerhalb Deutschlands kostenlos" : "inkl. MwSt. · Die Versandkosten ins Ausland teilen wir dir per E-Mail mit.");
+    set("shipping", de ? "Kostenlos" : known ? fmt.format(ship) : "folgt per E-Mail");
+    set("totallabel", known ? "Gesamt" : "Gesamt zzgl. Versand");
+    set("shipnote", de ? "inkl. MwSt. · Versand innerhalb Deutschlands kostenlos" : known ? "inkl. MwSt. · Versand in andere EU-Länder " + fmt.format(CFG.shipEU) : "inkl. MwSt. · Die Versandkosten außerhalb der EU teilen wir dir per E-Mail mit.");
     f.elements.einzelpreis.value = fmt.format(CFG.price);
-    f.elements.gesamtpreis.value = fmt.format(total) + (de ? "" : " zzgl. Versand");
+    f.elements.gesamtpreis.value = fmt.format(total) + (known ? (de ? "" : " inkl. " + fmt.format(ship) + " Versand") : " zzgl. Versand");
     if (bump) els("total").forEach(function (e) { e.classList.remove("alv-bump"); void e.offsetWidth; e.classList.add("alv-bump"); });
     return total;
   }
@@ -511,7 +516,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
     e.preventDefault();
     if (f.reportValidity && !f.reportValidity()) return;
     q.value = getQty();
-    var total = update(), de = isDE(), no = orderNo(), n = getQty();
+    var total = update(), de = shipCost() !== null, no = orderNo(), n = getQty();
     var v = function (k) { return (f.elements[k].value || "").trim(); };
     var order = { no: no, total: total, de: de, qty: n, name: v("name"), street: v("strasse"), city: v("plz") + " " + v("ort"), land: v("land") };
     var today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -538,7 +543,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
     set("firstname", o.name.split(/\s+/)[0] || "");
     set("successlead", o.de
       ? "Wir haben deine Bestellung erhalten. Bitte überweise den Betrag innerhalb von " + CFG.payDays + " Tagen mit den folgenden Daten – wir versenden dein Paket meist innerhalb von 1–2 Werktagen nach Zahlungseingang."
-      : "Wir haben deine Bestellung erhalten. Da du ins Ausland bestellst, schicken wir dir den Endbetrag inkl. Versand per E-Mail – bitte überweise erst danach mit den folgenden Daten.");
+      : "Wir haben deine Bestellung erhalten. Da du außerhalb der EU bestellst, schicken wir dir den Endbetrag inkl. Versand per E-Mail – bitte überweise erst danach mit den folgenden Daten.");
     set("b-owner", CFG.bank.owner); set("b-iban", CFG.bank.iban); set("b-bic", CFG.bank.bic);
     set("b-amount", amount);
     set("b-ref", o.ref);
@@ -1416,7 +1421,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
                         <div class="u-margin-bottom u-margin-xsmall">
                           <h2 class="u-heading-style-h2">Hanföl kaufen: <span class="u-text-color-primary">ALIVER 3000mg im 2er Pack</span></h2>
                         </div>
-                        <p class="u-text-size-regular">Zwei 30-ml-Flaschen mit Pipette. Hanfsamenöl enthält von Natur aus Omega-3-, Omega-6- und Omega-9-Fettsäuren sowie Gamma-Linolensäure. Versand innerhalb Deutschlands kostenlos.</p>
+                        <p class="u-text-size-regular">Zwei 30-ml-Flaschen mit Pipette. Hanfsamenöl enthält von Natur aus Omega-3-, Omega-6- und Omega-9-Fettsäuren sowie Gamma-Linolensäure. Versand innerhalb Deutschlands kostenlos, in andere EU-Länder 7,95 €.</p>
                         <div class="u-margin-top u-margin-xsmall">
                           <div data-w-id="00ddab16-2f84-5707-0315-0bab36d706f5" style="opacity:0" class="product_price">
                             <div class="u-heading-style-h6 u-text-style-muted u-text-style-strikethrough">€65,95</div>
@@ -1461,7 +1466,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
                           <div class="u-icon-embed-xsmall w-embed"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--ic" width="100%" height="100%" preserveaspectratio="xMidYMid meet" viewbox="0 0 24 24">
                               <path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2m-6 9c-1.1 0-2-.9-2-2s.9-2 2-2s2 .9 2 2s-.9 2-2 2M9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2z"></path>
                             </svg></div>
-                          <div class="u-text-size-tiny">Internationaler Versand</div>
+                          <div class="u-text-size-tiny">EU-Versand 7,95 €</div>
                         </div>
                         <div class="product_under-cta-text">
                           <div class="u-icon-embed-xsmall w-embed"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--ic" width="100%" height="100%" preserveaspectratio="xMidYMid meet" viewbox="0 0 24 24">
@@ -2107,7 +2112,7 @@ select.alv-input{-webkit-appearance:none;appearance:none;padding-right:2.5rem;ba
                         </div>
                         <div class="faq_answer-wrapper u-color-scheme-2">
                           <div class="u-margin-vertical u-margin-large">
-                            <p>Ja. Wir liefern nach Österreich, in die Schweiz und in die meisten anderen Länder. Innerhalb Deutschlands ist der Versand kostenlos, für Lieferungen ins Ausland fallen Versandkosten je nach Land an. Außerhalb der EU, etwa in der Schweiz, können zusätzlich Zoll und Einfuhrabgaben anfallen. In einige Länder dürfen wir Hanfprodukte wegen der dortigen Gesetze nicht liefern.</p>
+                            <p>Ja. Wir liefern nach Österreich, in die Schweiz und in die meisten anderen Länder. Innerhalb Deutschlands ist der Versand kostenlos, in alle anderen EU-Länder kostet er pauschal 7,95 €. Für Lieferungen außerhalb der EU fallen Versandkosten je nach Land an. Außerhalb der EU, etwa in der Schweiz, können zusätzlich Zoll und Einfuhrabgaben anfallen. In einige Länder dürfen wir Hanfprodukte wegen der dortigen Gesetze nicht liefern.</p>
                           </div>
                         </div>
                       </div>
