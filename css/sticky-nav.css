@@ -34,18 +34,20 @@
 .sb_top-icon { width: 1.25rem; height: 1.25rem; }
 /* Der Markenname im Kaufbutton ist ab 992px sichtbar (darunter zeigt der Button nur „Kaufen“). */
 .sb_buy-brand { display: inline; }
-/* Unter 1440px stehen die Artikel im Aufklappmenü, damit Preis und Versand sichtbar bleiben. */
+/* Alle Artikel stehen auf jeder Breite im Aufklappmenü. Neue Artikel kommen nur dort hinein.
+   Ab 1280px stehen daneben drei feste Direktlinks. */
 .sb_links { display: none; }
 .sb_dropdown { display: block; }
-@media screen and (min-width: 1440px) {
-  .sb_links { display: flex; column-gap: .125rem; }
-  .sb_link { padding: .625rem .5625rem; font-size: .9375rem; }
-  .sb_dropdown { display: none; }
+.sb_toggle:hover { background-color: #a5c686; color: #20221f; }
+.sb_panel { max-height: calc(100vh - 8rem); overflow-y: auto; }
+.sb_panel-link { white-space: nowrap; }
+@media screen and (min-width: 768px) {
+  .sb_panel { display: grid; grid-template-columns: repeat(2, max-content); column-gap: .25rem; }
+  .sb_panel-link.is-hub { grid-column: 1 / -1; }
 }
-/* Englisch: Die Leiste ist mit sieben Links breiter und braucht 1540px. */
-@media screen and (min-width: 1440px) and (max-width: 1539px) {
-  html[lang="en"] .sb_links { display: none; }
-  html[lang="en"] .sb_dropdown { display: block; }
+@media screen and (min-width: 1280px) {
+  .sb_links { display: flex; column-gap: .125rem; padding-left: 0; }
+  .sb_link { padding: .625rem .5625rem; font-size: .9375rem; }
 }
 @media screen and (max-width: 991px) {
   .sb_product { display: none; }
