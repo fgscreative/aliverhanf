@@ -42,6 +42,11 @@
   .sb_link { padding: .625rem .5625rem; font-size: .9375rem; }
   .sb_dropdown { display: none; }
 }
+/* Englisch: Die Leiste ist mit sieben Links breiter und braucht 1540px. */
+@media screen and (min-width: 1440px) and (max-width: 1539px) {
+  html[lang="en"] .sb_links { display: none; }
+  html[lang="en"] .sb_dropdown { display: block; }
+}
 @media screen and (max-width: 991px) {
   .sb_product { display: none; }
   .sb_buy-long { display: none; }
